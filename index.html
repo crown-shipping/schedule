@@ -899,7 +899,26 @@ async function loadFreshScheduleData_(){
 
 
 
-  function renderAll() {
+  let cargoTimer_;
+    function updateCargoDeadlines_() {
+      clearTimeout(cargoTimer_);
+      const index = (allData.headers || []).findIndex(h => norm(h) === 'deadline for cargo');
+      if (index < 0) return;
+      const now = Date.now();
+      let next = Infinity;
+      for (const row of allData.rows || []) {
+        const due = row.cargoDeadlineMs;
+        if (!Number.isFinite(due) || !Array.isArray(row.cells)) continue;
+        if (due <= now) row.cells[index] = 'CLOSED';
+        else next = Math.min(next, due);
+      }
+      if (Number.isFinite(next)) {
+        cargoTimer_ = setTimeout(renderAll, Math.min(next - now, 2147483647));
+      }
+    }
+
+    function renderAll() {
+      updateCargoDeadlines_();
     globalUpdatedEl.textContent = allData.updatedAt || '—';
     blocksEl.innerHTML = '';
 
